@@ -13,6 +13,15 @@ export default function HomeScreen() {
       <Pressable style={styles.button} onPress={() => router.push("/join")}>
         <Text style={styles.buttonText}>Join a Run</Text>
       </Pressable>
+      <Pressable
+        style={styles.button}
+        onPress={() => router.push("/live")}
+      >
+      <Text style={styles.buttonText}>
+        Preview Live Session
+      </Text>
+</Pressable>
+      
     </View>
   );
 }
