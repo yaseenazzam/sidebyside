@@ -3,7 +3,7 @@ import { sessionReducer } from '../session-context';
 
 const first = createSession({
   id: 'first',
-  hostId: 'local-runner',
+  hostId: 'user-a',
   inviteCode: 'AAA-AAA',
   nowMs: 1_000,
 });
@@ -36,11 +36,31 @@ describe('sessionReducer', () => {
     });
   });
 
+  test('discards a run that has not started when the user changes', () => {
+    expect(sessionReducer(first, { type: 'userChanged', userId: 'user-b' })).toBeNull();
+    expect(sessionReducer(first, { type: 'userChanged', userId: null })).toBeNull();
+  });
+
+  test('keeps the run when the same user signs in again', () => {
+    expect(sessionReducer(first, { type: 'userChanged', userId: 'user-a' })).toBe(first);
+  });
+
+  test.each([null, 'user-b'])('keeps an active run when the user becomes %p', (userId) => {
+    const running = sessionReducer(first, { type: 'start', nowMs: 2_000 });
+    const afterChange = sessionReducer(running, { type: 'userChanged', userId });
+    const finished = sessionReducer(afterChange, { type: 'finish', nowMs: 3_000 });
+
+    expect(afterChange).toBe(running);
+    expect(finished?.participants[0]).toMatchObject({ status: 'finished', finishedAt: 3_000 });
+    expect(sessionReducer(finished, { type: 'userChanged', userId })).toBe(finished);
+  });
+
   test('ignores run actions when there is no session', () => {
     expect(sessionReducer(null, { type: 'start', nowMs: 2_000 })).toBeNull();
     expect(sessionReducer(null, { type: 'finish', nowMs: 2_000 })).toBeNull();
     expect(sessionReducer(null, { type: 'clear', nowMs: 2_000 })).toBeNull();
     expect(sessionReducer(null, { type: 'setVisibility', visibility: 'open' })).toBeNull();
+    expect(sessionReducer(null, { type: 'userChanged', userId: 'user-a' })).toBeNull();
   });
 
   test('changes visibility only before the run starts', () => {

@@ -18,12 +18,12 @@ This document describes the application's architecture, core data models, and im
 | Development framework | Expo | Implemented |
 | Programming language | TypeScript | Implemented |
 | Navigation | Expo Router | Implemented |
-| Backend | Supabase | Planned |
-| Database | PostgreSQL (Supabase) | Planned |
+| Authentication | Supabase Auth | Implemented |
+| Database | PostgreSQL (Supabase) | Tables and access rules designed |
 | Real-time communication | Supabase Realtime | Planned |
 | Version control | Git and GitHub | Implemented |
 
-Supabase is the planned backend. It is not yet installed or configured.
+The app uses Supabase for sign-in only. Sessions are not saved to the database yet.
 
 ## 3. High-Level Architecture
 
@@ -55,7 +55,7 @@ The backend will be responsible for:
 
 The database will persist relevant information about running sessions and participants.
 
-The exact database schema will be designed during backend development.
+The tables and access rules are in `supabase/migrations/` and described in section 5.
 
 ## 4. Application Navigation
 
@@ -69,6 +69,8 @@ The application currently uses Expo Router with stack-based navigation.
 | Create Run | `/create` | Set up a session: open or closed, invite, start |
 | Run | `/run` | Run timer, finish, and final time |
 | Join Run | `/join` | Placeholder for joining an existing session |
+| Sign In | `/sign-in` | Enter an email, then the code sent to it |
+| Account | `/account` | Signed-in email and sign out |
 | Live Preview | `/live` | Running screen with sample data, not connected to a session |
 
 ### Relevant Files
@@ -80,6 +82,10 @@ The application currently uses Expo Router with stack-based navigation.
 - `src/context/session-context.tsx` — Active session shared between screens.
 - `src/utils/session.ts` — Session rules as pure functions.
 - `src/app/join.tsx` — Join Run screen.
+- `src/app/sign-in.tsx` and `src/app/account.tsx` — Sign-in and account screens.
+- `src/context/auth-context.tsx` — The signed-in user.
+- `src/utils/auth.ts` — Sign-in rules as pure functions.
+- `src/lib/supabase.ts` — Supabase client.
 
 Session creation works locally on one device. Joining has not yet been implemented.
 
@@ -126,13 +132,25 @@ Fields:
 
 Elapsed time is not stored. `calculateElapsedTime()` derives it from the participant's start and finish times. Distance and pace are not yet measured.
 
+### Database Tables
+
+| Table | Holds |
+|---|---|
+| `running_sessions` | Host, visibility, and creation time |
+| `session_invites` | Invite code and when it expires |
+| `session_participants` | Each runner's place, and their join, start, and finish times |
+
+Participants can read their own sessions and everyone in them. Only the host can read the invite. The app cannot write to these tables: server functions will do that in Milestone 2.
+
+Participant status is not stored, because it follows from the start and finish times. Distance and pace columns will be added in Milestone 3.
+
 ## 6. Session Lifecycle
 
 ### Implemented
 
 Each participant moves through `not_started` → `running` → `finished`. Repeated or out-of-order transitions are ignored. The host chooses open or closed while `not_started`. The app holds one active session with only the local runner.
 
-The shared session has no status of its own. When it counts as complete is still undecided.
+The shared session has no status of its own. It will count as complete once everyone who started has finished (Decision 009).
 
 ### Target Behavior
 
@@ -176,7 +194,7 @@ Design principles include:
 - Avoid exposing private session data to unauthorized users.
 - Test shared sessions with consenting participants before introducing public matching.
 
-The specific authentication and authorization mechanisms will be designed during backend implementation.
+Sign-in uses emailed codes, and database access rules limit each session to its participants. Android backups are turned off so that sign-in tokens stay on the phone.
 
 ## 9. Architecture Decisions
 
@@ -250,6 +268,34 @@ The specific authentication and authorization mechanisms will be designed during
 
 **Trade-off:** The session is held in memory and is lost if the app is fully closed.
 
+### Decision 007 — Emailed Codes and Required Sign-In
+
+**Decision:** Runners sign in with a one-time code sent by email, and must sign in to use the app.
+
+**Rationale:**
+- There are no passwords to store or reset.
+- Every run belongs to an account from the start.
+
+**Trade-off:** Email delivery depends on an outside provider.
+
+### Decision 008 — Trust the Saved Sign-In
+
+**Decision:** The app treats the sign-in saved on the phone as the truth, not the user that Supabase reports. A run in progress, or a result not yet closed, stays on screen even if the runner is signed out.
+
+**Rationale:**
+- With an expired token and no signal, Supabase takes about 25 seconds and then reports no user. Runners would be locked out.
+- Supabase deletes the saved sign-in only when the runner signs out or the server rejects it.
+
+**Trade-off:** Signing out offline with an expired token also takes about 25 seconds.
+
+### Decision 009 — Invites and Completion
+
+**Decision:** Invite codes are issued by the server and last 24 hours. A shared session is complete when everyone who started has finished.
+
+**Trade-off:** If one runner finishes before the other starts, the session is complete and the second runner cannot start in it.
+
+**Status:** The expiry is in the database. Milestone 2 will issue codes and enforce completion.
+
 ## 10. Current Implementation Status
 
 ### Completed
@@ -261,13 +307,15 @@ The specific authentication and authorization mechanisms will be designed during
 - Running session data model and participant state.
 - Local session creation, open or closed choice, invite sharing, start, and finish.
 - Live running preview with sample data.
+- Sign-in with emailed codes.
+- Database tables, access rules, and their tests.
 - Automated testing of core session logic.
 - Initial navigation testing on a physical iPhone.
 
 ### Planned
 
 - Session joining and open session discovery.
-- Backend and database integration.
+- Saving sessions to the database.
 - Real-time participant synchronization.
 - Running statistics collection.
 - Preset encouragement messages.
@@ -277,8 +325,6 @@ The specific authentication and authorization mechanisms will be designed during
 
 The following questions will be addressed during development:
 
-- How should sessions and participants be uniquely identified? The current local IDs are placeholders.
-- When should a shared session be considered complete?
 - How should disconnected participants be handled?
 - Which running statistics should be synchronized?
 - How frequently should statistics be updated?

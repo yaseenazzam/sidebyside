@@ -41,7 +41,9 @@ export default function HomeScreen() {
         Preview Live Session
       </Text>
 </Pressable>
-      
+      <Pressable style={styles.button} onPress={() => router.push("/account")}>
+        <Text style={styles.buttonText}>Account</Text>
+      </Pressable>
     </View>
   );
 }

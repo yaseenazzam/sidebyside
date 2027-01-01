@@ -12,7 +12,7 @@ export function ActionButton({ label, variant = 'primary', ...rest }: ActionButt
   return (
     <Pressable
       accessibilityRole="button"
-      style={({ pressed }) => [styles.button, styles[variant], pressed && styles.pressed]}
+      style={({ pressed }) => [styles.button, styles[variant], (pressed || rest.disabled) && styles.pressed]}
       {...rest}>
       <ThemedText style={[styles.label, variant === 'primary' && styles.primaryLabel]}>
         {label}
