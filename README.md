@@ -37,14 +37,14 @@ Planned capabilities include:
 - ESLint
 - Git & GitHub
 
-### Backend (Planned)
-- Supabase
-- PostgreSQL
-- Real-time synchronization
+### Backend
+- Supabase Auth
+- PostgreSQL (Supabase)
+- Real-time synchronization (planned)
 
 ## Development Status
 
-**Current Stage: Local Session Flow**
+**Current Stage: Authentication & Database**
 
 ### Implemented
 
@@ -52,6 +52,8 @@ Planned capabilities include:
 - Developed a home screen with Create Run and Join Run buttons.
 - Implemented stack-based navigation using Expo Router.
 - Built a local Create Run flow: create a session, choose open or closed, share an invite code, start, and finish.
+- Added sign-in with a one-time code sent by email. Runners who have signed in can still open the app and run without a signal.
+- Designed the database tables and access rules for shared sessions. The app does not use them yet.
 - Created a placeholder screen for joining.
 - Added a live running preview that uses sample data.
 - Designed TypeScript interfaces for `RunningSession`, `SessionParticipant`, and `RunningStats`.
@@ -64,7 +66,7 @@ Planned capabilities include:
 
 - Joining a session from another device, and listing open sessions.
 - Saving the active session so it survives closing the app.
-- Authentication and database integration.
+- Saving sessions to the database.
 - Real-time participant status and statistics synchronization.
 - On-device running activity and GPS tracking.
 - Preset encouragement messages.
@@ -80,6 +82,7 @@ Planned capabilities include:
 - Node.js
 - npm
 - Expo Go or a supported mobile simulator
+- A Supabase project with custom SMTP, which is needed to email sign-in codes
 
 ### Installation
 
@@ -90,6 +93,12 @@ git clone https://github.com/yaseenazzam/sidebyside.git
 cd sidebyside
 npm install
 ```
+
+Connect your Supabase project:
+
+1. Copy `.env.example` to `.env.local` and add your project URL and publishable key. Never add a secret key.
+2. Apply the files in `supabase/migrations/` to the project.
+3. In Supabase, set up custom SMTP. In both the **Magic link or OTP** and **Confirm sign up** email templates, replace the link with `{{ .Token }}`.
 
 Start the Expo development server:
 
@@ -107,6 +116,14 @@ SideBySide uses Jest for automated unit testing, TypeScript for static type chec
 
 ```bash
 npm test -- --runInBand
+```
+
+### Run Database Tests
+
+These apply the real migrations to Postgres running inside Node, so Docker is not needed.
+
+```bash
+npm run test:db
 ```
 
 ### Run TypeScript Checks
@@ -128,7 +145,10 @@ Unit tests cover:
 - **Elapsed time:** running, not started, finished, missing start time, and negative durations.
 - **Session rules:** closed by default, visibility locked after the host starts, and start and finish times recorded once.
 - **Active session state:** repeated creation keeps the existing session, and clearing allows a new one.
+- **Sign-in:** reading the saved sign-in, when the app is locked, and error messages.
 - **Formatting:** invite codes and run times.
+
+Database tests cover who can read each table, that the app cannot write to them, the two-runner limit, invite expiry, and account deletion.
 
 Screens are not covered by automated tests yet.
 

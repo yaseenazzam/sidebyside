@@ -57,3 +57,22 @@ Next: Replace Expo starter UI with the SideBySide home screen.
 - Add authentication and session tables.
 - Make the Join screen work for closed sessions.
 - Add open session discovery once its safety requirements are met.
+
+## January 1, 2027 — Authentication and Database
+
+### Completed
+- Added sign-in with emailed codes, an account screen, and sign out.
+- Connected the active run to the signed-in user.
+- Designed the session, invite, and participant tables with their access rules.
+- Added tests that apply the real migration to Postgres running inside Node.
+
+### Technical Decisions
+- The app trusts the sign-in saved on the phone, because Supabase reports no user when the token has expired and there is no signal.
+- Being signed out never interrupts a run.
+- Invite codes have their own table, since access rules apply to whole rows.
+- The app can read the tables but not write to them.
+
+### Next Steps
+- Test sign-in and offline use on real devices.
+- Add server functions for creating, joining, starting, and finishing sessions.
+- Make the Join screen work for closed sessions.

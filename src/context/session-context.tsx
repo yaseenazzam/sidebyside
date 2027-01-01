@@ -1,4 +1,4 @@
-import { createContext, use, useReducer, type PropsWithChildren } from 'react';
+import { createContext, use, useEffect, useReducer, type PropsWithChildren } from 'react';
 
 import type { RunningSession, SessionParticipant, SessionVisibility } from '@/types/session';
 import {
@@ -10,9 +10,6 @@ import {
   startParticipant,
 } from '@/utils/session';
 
-// Stands in for the signed-in user's ID until authentication exists.
-const LOCAL_RUNNER_ID = 'local-runner';
-
 // How long a finished run ignores being cleared, so that an extra tap while
 // finishing cannot discard the result before it has been seen.
 const RESULT_GUARD_MS = 1000;
@@ -22,7 +19,8 @@ type SessionAction =
   | { type: 'setVisibility'; visibility: SessionVisibility }
   | { type: 'start'; nowMs: number }
   | { type: 'finish'; nowMs: number }
-  | { type: 'clear'; nowMs: number };
+  | { type: 'clear'; nowMs: number }
+  | { type: 'userChanged'; userId: string | null };
 
 export function sessionReducer(
   session: RunningSession | null,
@@ -37,21 +35,31 @@ export function sessionReducer(
     return null;
   }
 
+  // Runs are local, so this device's runner is always the host. Using the host's
+  // ID keeps an active run working even if the signed-in user changes.
+  const runnerId = session.hostId;
+
   switch (action.type) {
     case 'setVisibility':
       return setVisibility(session, action.visibility);
     case 'start':
-      return startParticipant(session, LOCAL_RUNNER_ID, action.nowMs);
+      return startParticipant(session, runnerId, action.nowMs);
     case 'finish':
-      return finishParticipant(session, LOCAL_RUNNER_ID, action.nowMs);
+      return finishParticipant(session, runnerId, action.nowMs);
     case 'clear': {
-      const finishedAt = getParticipant(session, LOCAL_RUNNER_ID)?.finishedAt ?? null;
+      const finishedAt = getParticipant(session, runnerId)?.finishedAt ?? null;
       // A negative value means the device clock moved back, so don't block then.
       const sinceFinishMs = finishedAt === null ? null : action.nowMs - finishedAt;
       const justFinished =
         sinceFinishMs !== null && sinceFinishMs >= 0 && sinceFinishMs < RESULT_GUARD_MS;
 
       return justFinished ? session : null;
+    }
+    case 'userChanged': {
+      const isUnstarted = getParticipant(session, runnerId)?.status === 'not_started';
+
+      // Someone else shouldn't inherit a run, but never discard one in progress.
+      return isUnstarted && runnerId !== action.userId ? null : session;
     }
   }
 }
@@ -71,19 +79,31 @@ interface SessionContextValue {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
-export function SessionProvider({ children }: PropsWithChildren) {
+type SessionProviderProps = PropsWithChildren<{
+  /** The signed-in user, who hosts any new session. */
+  userId: string | null;
+}>;
+
+export function SessionProvider({ userId, children }: SessionProviderProps) {
   const [session, dispatch] = useReducer(sessionReducer, null);
+
+  useEffect(() => {
+    dispatch({ type: 'userChanged', userId });
+  }, [userId]);
 
   const value: SessionContextValue = {
     session,
-    runner: session ? (getParticipant(session, LOCAL_RUNNER_ID) ?? null) : null,
+    runner: session ? (getParticipant(session, session.hostId) ?? null) : null,
     createRun: () => {
+      if (userId === null) {
+        return;
+      }
       const nowMs = Date.now();
       dispatch({
         type: 'create',
         session: createSession({
           id: `local-${nowMs}`,
-          hostId: LOCAL_RUNNER_ID,
+          hostId: userId,
           inviteCode: generateInviteCode(),
           nowMs,
         }),
