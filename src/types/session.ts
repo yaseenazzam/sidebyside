@@ -14,3 +14,15 @@ export interface SessionParticipant {
 
   stats: RunningStats;
 }
+
+/** Who may join: 'open' is any SideBySide user, 'closed' is invited people only. */
+export type SessionVisibility = 'open' | 'closed';
+
+export interface RunningSession {
+  id: string;
+  hostId: string;
+  inviteCode: string;
+  visibility: SessionVisibility;
+  createdAt: number;
+  participants: SessionParticipant[];
+}

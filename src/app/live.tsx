@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { SessionParticipant } from "@/types/session";
-import { calculateElapsedTime } from "@/utils/session";
+import { calculateElapsedTime, formatClock } from "@/utils/session";
 
 function sampleRunner(id: string, now: number, seconds: number, distanceKm: number,
   paceSecondsPerKm: number | null): SessionParticipant {
@@ -15,12 +15,6 @@ function sampleRunner(id: string, now: number, seconds: number, distanceKm: numb
     joinedAt: startedAt, startedAt, finishedAt: null,
     stats: { distanceKm, paceSecondsPerKm },
   };
-}
-
-function clock(seconds: number | null) {
-  if (seconds === null) return "—";
-  const whole = Math.floor(seconds);
-  return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 
 export default function LivePreview() {
@@ -48,13 +42,13 @@ export default function LivePreview() {
           <Text style={s.blue}>PREVIEW</Text>
         </View>
 
-        <Text style={s.title}>{clock(together)} together</Text>
+        <Text style={s.title}>{formatClock(together)} together</Text>
         <Text style={s.distance} adjustsFontSizeToFit numberOfLines={1}>
           {you.stats.distanceKm.toFixed(2)}<Text style={s.unit}> km</Text>
         </Text>
         <View style={s.row}>
-          <Metric label="Pace /km" value={clock(you.stats.paceSecondsPerKm)} />
-          <Metric label="Run time" value={clock(elapsed)} />
+          <Metric label="Pace /km" value={formatClock(you.stats.paceSecondsPerKm)} />
+          <Metric label="Run time" value={formatClock(elapsed)} />
           <Metric label="Heart rate" value="—" />
         </View>
 
@@ -65,7 +59,7 @@ export default function LivePreview() {
           </View>
           <View style={s.row}>
             <Metric label="Distance" value={alex.stats.distanceKm.toFixed(2) + " km"} />
-            <Metric label="Pace /km" value={clock(alex.stats.paceSecondsPerKm)} />
+            <Metric label="Pace /km" value={formatClock(alex.stats.paceSecondsPerKm)} />
           </View>
         </View>
         <View style={s.row}>

@@ -24,6 +24,9 @@ export const Colors = {
   },
 } as const;
 
+/** Brand blue for primary actions and selected borders. Use white text on top of it. */
+export const Accent = '#1d56f2';
+
 export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
 
 export const Fonts = Platform.select({

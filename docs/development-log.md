@@ -34,3 +34,26 @@ Next: Replace Expo starter UI with the SideBySide home screen.
 - Design the shared `RunningSession` model.
 - Define session lifecycle rules and transitions.
 - Begin implementing session creation logic.
+
+## December 31, 2026 — Local Create Run Flow
+
+### Completed
+- Added the `RunningSession` model and its rules for visibility, starting, and finishing.
+- Built the setup and run screens, and shared the active session between screens.
+- Added unit tests for session rules, active session state, invite codes, and time formatting.
+
+### Technical Decisions
+- Sessions are closed by default, and the open or closed choice locks when the host starts.
+- Session rules are pure functions. IDs, times, and randomness are passed in so tests are repeatable.
+- The active session lives in React Context, so it is lost if the app is fully closed.
+- Finishing a run needs a one-second hold, and the result can't be dismissed for a second afterwards. Before this, a double tap on Finish also pressed Done and lost the result.
+- The hold is timed in the app because the built-in long press cancels after 10 points of finger movement.
+- The product is a mobile app. A website is not needed.
+
+### Known Limitation
+- Elapsed time uses the device clock, so changing the clock during a run gives a wrong time.
+
+### Next Steps
+- Add authentication and session tables.
+- Make the Join screen work for closed sessions.
+- Add open session discovery once its safety requirements are met.

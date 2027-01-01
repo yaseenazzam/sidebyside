@@ -66,7 +66,8 @@ The application currently uses Expo Router with stack-based navigation.
 | Screen | Route | Purpose |
 |---|---|---|
 | Home | `/` | Entry point with Create Run and Join Run buttons |
-| Create Run | `/create` | Placeholder for session creation |
+| Create Run | `/create` | Set up a session: open or closed, invite, start |
+| Run | `/run` | Run timer, finish, and final time |
 | Join Run | `/join` | Placeholder for joining an existing session |
 
 ### Relevant Files
@@ -74,9 +75,12 @@ The application currently uses Expo Router with stack-based navigation.
 - `src/app/_layout.tsx` — Root navigation configuration.
 - `src/app/index.tsx` — Home screen.
 - `src/app/create.tsx` — Create Run screen.
+- `src/app/run.tsx` — Run screen.
+- `src/context/session-context.tsx` — Active session shared between screens.
+- `src/utils/session.ts` — Session rules as pure functions.
 - `src/app/join.tsx` — Join Run screen.
 
-Session creation and joining functionality have not yet been implemented.
+Session creation works locally on one device. Joining has not yet been implemented.
 
 ## 5. Core Data Model (In Design)
 
@@ -92,6 +96,7 @@ Responsibilities include:
 - Recording when the session was created.
 - Tracking session membership.
 - Managing the shared session lifecycle.
+- Recording whether the session is open or closed.
 
 ### SessionParticipant
 
@@ -214,6 +219,29 @@ This decision will be finalized during implementation of the session data model.
 - Handling application suspension or termination.
 - Supporting paused runs in a future version.
 
+### Decision 005 — Open and Closed Sessions
+
+**Decision:** The host chooses who can join before starting. A closed session accepts only people with the host's invite. An open session can be found and joined by any SideBySide user. Sessions are closed by default, and the choice locks once the host starts.
+
+**Rationale:**
+- A closed default means nobody is made discoverable by accident.
+- Locking the choice keeps access rules stable during a run.
+
+**Current limits:**
+- The choice is stored locally and is not enforced. Enforcement needs a backend.
+- Invite codes are local placeholders, not secrets. The backend must issue and validate them.
+- Before open sessions go live, they need accounts, blocking and reporting, and listings that never reveal location.
+
+### Decision 006 — Active Session in React Context
+
+**Decision:** Keep the one active session in a React Context, with its rules in pure functions.
+
+**Rationale:**
+- No extra dependency is needed for a single session.
+- Screens only use `useSession()`, so a backend can be added behind it.
+
+**Trade-off:** The session is held in memory and is lost if the app is fully closed.
+
 ## 10. Current Implementation Status
 
 ### Completed
@@ -221,23 +249,20 @@ This decision will be finalized during implementation of the session data model.
 - Initial Expo and TypeScript project setup.
 - Git and GitHub repository configuration.
 - Home screen with Create Run and Join Run buttons.
-- Stack navigation between the three screens.
+- Stack navigation between screens.
+- Running session data model and participant state.
+- Local session creation, open or closed choice, invite sharing, start, and finish.
+- Automated testing of core session logic.
 - Initial navigation testing on a physical iPhone.
-
-### In Progress
-
-- Running session data model.
-- Participant state design.
 
 ### Planned
 
-- Session creation and joining logic.
+- Session joining and open session discovery.
 - Backend and database integration.
 - Real-time participant synchronization.
 - Running statistics collection.
 - Preset encouragement messages.
 - Error handling and reconnect behavior.
-- Automated testing of core session logic.
 
 ## 11. Open Design Questions
 

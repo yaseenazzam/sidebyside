@@ -44,24 +44,25 @@ Planned capabilities include:
 
 ## Development Status
 
-**Current Stage: Core Data Models and Application Logic**
+**Current Stage: Local Session Flow**
 
 ### Implemented
 
 - Initialized the React Native application using Expo and TypeScript.
 - Developed a home screen with Create Run and Join Run buttons.
 - Implemented stack-based navigation using Expo Router.
-- Created placeholder screens for session creation and joining.
-- Designed TypeScript interfaces for `SessionParticipant` and `RunningStats`.
+- Built a local Create Run flow: create a session, choose open or closed, share an invite code, start, and finish.
+- Created a placeholder screen for joining.
+- Designed TypeScript interfaces for `RunningSession`, `SessionParticipant`, and `RunningStats`.
 - Implemented an elapsed-time calculation function supporting independent running start and finish times.
 - Configured Jest for automated unit testing.
-- Implemented five unit tests covering participant states and edge cases.
+- Implemented unit tests covering session rules, participant states, and edge cases.
 - Verified the application navigation on a physical iPhone.
 
 ### Planned
 
-- Shared running session creation and joining.
-- Session lifecycle management.
+- Joining a session from another device, and listing open sessions.
+- Saving the active session so it survives closing the app.
 - Authentication and database integration.
 - Real-time participant status and statistics synchronization.
 - On-device running activity and GPS tracking.
@@ -69,7 +70,7 @@ Planned capabilities include:
 - Network reconnection and synchronization handling.
 - Session access controls and location privacy protections.
 
-**Note:** Running sessions, live synchronization, and GPS tracking are not yet functional. The current implementation focuses on application structure, data modeling, and foundational business logic.
+**Note:** Sessions exist only on the device that created them. Invite codes cannot be used to join yet, open sessions are not listed anywhere, and live synchronization and GPS tracking are not yet functional.
 
 ## Getting Started
 
@@ -121,15 +122,14 @@ npx expo lint
 
 ### Current Test Coverage
 
-Five unit tests verify the `calculateElapsedTime()` function:
+Unit tests cover:
 
-1. Calculates elapsed time for an actively running participant.
-2. Returns zero when a participant has not started.
-3. Calculates the correct duration for a finished participant.
-4. Handles a missing start timestamp.
-5. Prevents negative elapsed durations.
+- **Elapsed time:** running, not started, finished, missing start time, and negative durations.
+- **Session rules:** closed by default, visibility locked after the host starts, and start and finish times recorded once.
+- **Active session state:** repeated creation keeps the existing session, and clearing allows a new one.
+- **Formatting:** invite codes and run times.
 
-Additional tests will be added as session management and real-time features are developed.
+Screens are not covered by automated tests yet.
 
 ## Architecture
 
