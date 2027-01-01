@@ -18,12 +18,12 @@ This document describes the application's architecture, core data models, and im
 | Development framework | Expo | Implemented |
 | Programming language | TypeScript | Implemented |
 | Navigation | Expo Router | Implemented |
-| Backend | To be determined | Planned |
-| Database | To be determined | Planned |
-| Real-time communication | To be determined | Planned |
+| Backend | Supabase | Planned |
+| Database | PostgreSQL (Supabase) | Planned |
+| Real-time communication | Supabase Realtime | Planned |
 | Version control | Git and GitHub | Implemented |
 
-The backend and database technologies will be selected based on the application's requirements for real-time communication, data persistence, and maintainability.
+Supabase is the planned backend. It is not yet installed or configured.
 
 ## 3. High-Level Architecture
 
@@ -69,6 +69,7 @@ The application currently uses Expo Router with stack-based navigation.
 | Create Run | `/create` | Set up a session: open or closed, invite, start |
 | Run | `/run` | Run timer, finish, and final time |
 | Join Run | `/join` | Placeholder for joining an existing session |
+| Live Preview | `/live` | Running screen with sample data, not connected to a session |
 
 ### Relevant Files
 
@@ -82,9 +83,9 @@ The application currently uses Expo Router with stack-based navigation.
 
 Session creation works locally on one device. Joining has not yet been implemented.
 
-## 5. Core Data Model (In Design)
+## 5. Core Data Model
 
-The application's core domain will initially consist of three models.
+The core domain consists of three models, defined in `src/types/session.ts`.
 
 ### RunningSession
 
@@ -95,7 +96,7 @@ Responsibilities include:
 - Identifying the session.
 - Recording when the session was created.
 - Tracking session membership.
-- Managing the shared session lifecycle.
+- Identifying the host and holding the invite code.
 - Recording whether the session is open or closed.
 
 ### SessionParticipant
@@ -118,15 +119,22 @@ A runner may join a session without immediately starting their run. Similarly, o
 
 Represents statistics associated with an individual runner's activity.
 
-Potential fields include:
+Fields:
 
-- Distance traveled.
-- Elapsed running time.
-- Current or average pace.
+- `distanceKm`: distance traveled.
+- `paceSecondsPerKm`: pace, or `null` when unknown.
 
-The initial data structures and exact field types will be finalized during Milestone 1.3.
+Elapsed time is not stored. `calculateElapsedTime()` derives it from the participant's start and finish times. Distance and pace are not yet measured.
 
-## 6. Session Lifecycle (Proposed)
+## 6. Session Lifecycle
+
+### Implemented
+
+Each participant moves through `not_started` → `running` → `finished`. Repeated or out-of-order transitions are ignored. The host chooses open or closed while `not_started`. The app holds one active session with only the local runner.
+
+The shared session has no status of its own. When it counts as complete is still undecided.
+
+### Target Behavior
 
 The application must support the following behavior:
 
@@ -139,8 +147,6 @@ The application must support the following behavior:
 7. The shared session eventually completes.
 
 An important architectural requirement is that a shared session's lifecycle must not force both runners to start or finish simultaneously.
-
-The exact session states and transition rules are still being designed.
 
 ## 7. Real-Time Synchronization (Planned)
 
@@ -192,7 +198,7 @@ The specific authentication and authorization mechanisms will be designed during
 - Integrates with the existing Expo project.
 - Supports typed navigation paths.
 
-### Decision 003 — Independent Participant State (Proposed)
+### Decision 003 — Independent Participant State
 
 **Decision:** Model individual participant activity separately from the shared session.
 
@@ -202,7 +208,7 @@ The specific authentication and authorization mechanisms will be designed during
 - Each runner maintains their own statistics.
 - Shared session state does not need to represent every runner's activity.
 
-This decision will be finalized during implementation of the session data model.
+**Status:** Implemented in `SessionParticipant`.
 
 ### Decision 004 — Local Running Activity Tracking
 
@@ -222,6 +228,8 @@ This decision will be finalized during implementation of the session data model.
 ### Decision 005 — Open and Closed Sessions
 
 **Decision:** The host chooses who can join before starting. A closed session accepts only people with the host's invite. An open session can be found and joined by any SideBySide user. Sessions are closed by default, and the choice locks once the host starts.
+
+**Delivery order:** Joining closed sessions comes first. Open session discovery follows once its safety requirements are met.
 
 **Rationale:**
 - A closed default means nobody is made discoverable by accident.
@@ -252,6 +260,7 @@ This decision will be finalized during implementation of the session data model.
 - Stack navigation between screens.
 - Running session data model and participant state.
 - Local session creation, open or closed choice, invite sharing, start, and finish.
+- Live running preview with sample data.
 - Automated testing of core session logic.
 - Initial navigation testing on a physical iPhone.
 
@@ -268,13 +277,11 @@ This decision will be finalized during implementation of the session data model.
 
 The following questions will be addressed during development:
 
-- How should sessions and participants be uniquely identified?
-- Which participant states are necessary?
+- How should sessions and participants be uniquely identified? The current local IDs are placeholders.
 - When should a shared session be considered complete?
 - How should disconnected participants be handled?
 - Which running statistics should be synchronized?
 - How frequently should statistics be updated?
-- Which backend and database technologies best fit the MVP?
 
 ---
 

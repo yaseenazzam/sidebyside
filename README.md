@@ -12,11 +12,11 @@ The goal is to make running together possible without requiring runners to be ph
 
 ## MVP Features
 
-The initial MVP will support private running sessions between two participants.
+The initial MVP will support running sessions between two participants. Closed (invite-only) sessions come first, followed by open sessions that other SideBySide users can find.
 
 Planned capabilities include:
 
-- **Private Sessions:** Create and join shared running sessions.
+- **Shared Sessions:** Create and join open or closed running sessions.
 - **Independent Running:** Participants can start and finish at different times.
 - **Live Statistics:** Share running distance, pace, and session status.
 - **Encouragement:** Send preset encouragement messages.
@@ -53,6 +53,7 @@ Planned capabilities include:
 - Implemented stack-based navigation using Expo Router.
 - Built a local Create Run flow: create a session, choose open or closed, share an invite code, start, and finish.
 - Created a placeholder screen for joining.
+- Added a live running preview that uses sample data.
 - Designed TypeScript interfaces for `RunningSession`, `SessionParticipant`, and `RunningStats`.
 - Implemented an elapsed-time calculation function supporting independent running start and finish times.
 - Configured Jest for automated unit testing.
@@ -149,7 +150,7 @@ For architecture decisions and design details, see [docs/architecture.md](docs/a
 
 - **Milestone 0 — Project Setup:** Initialize the Expo application, configure GitHub, and document the architecture.
 - **Milestone 1 — Authentication & Database:** Implement user authentication, design the PostgreSQL schema, and configure Supabase security policies.
-- **Milestone 2 — Session Management:** Enable users to create, join, start, and finish private running sessions independently.
+- **Milestone 2 — Session Management:** Enable users to create, join, start, and finish closed running sessions independently, then add discovery of open sessions once accounts, blocking, and reporting are in place.
 - **Milestone 3 — Real-Time Communication:** Synchronize participant status, running statistics, and preset encouragement messages.
 - **Milestone 4 — GPS Tracking:** Implement on-device distance and pace calculations while protecting users' location privacy.
 - **Milestone 5 — Testing & Reliability:** Handle disconnections, background tracking, and edge cases. Expand automated tests and validate the application on physical devices.
