@@ -1,3 +1,5 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
+
 import type { SessionParticipant } from '../../types/session';
 import { canUseApp, getSignInErrorMessage, isRateLimited, readStoredUser } from '../auth';
 
@@ -51,7 +53,10 @@ describe('canUseApp', () => {
 describe('getSignInErrorMessage', () => {
   test.each([
     [{ code: 'otp_expired' }, /wrong or has expired/],
-    [{ name: 'AuthRetryableFetchError' }, /internet connection/],
+    [new AuthRetryableFetchError('Network request failed', 0), /internet connection/],
+    // Supabase uses the same error type when its server fails, such as with bad email settings.
+    [new AuthRetryableFetchError('Error sending email', 500), /Something went wrong/],
+    [new AuthRetryableFetchError('Unavailable', 503), /Something went wrong/],
     [{ code: 'over_email_send_rate_limit' }, /Too many attempts/],
     [{ code: 'over_request_rate_limit' }, /Too many attempts/],
     [{ code: 'email_address_invalid' }, /email address/],

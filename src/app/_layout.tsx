@@ -3,7 +3,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useColorScheme } from "react-native";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
-import { AuthProvider, useUser } from "@/context/auth-context";
+import { AuthProvider, useAuth } from "@/context/auth-context";
 import { SessionProvider, useSession } from "@/context/session-context";
 import { canUseApp } from "@/utils/auth";
 
@@ -15,14 +15,14 @@ export default function RootLayout() {
     <ThemeProvider value={colorScheme === "dark" ? DarkTheme : DefaultTheme}>
       <AnimatedSplashOverlay />
       <AuthProvider>
-        <SignedInSession />
+        <UserSession />
       </AuthProvider>
     </ThemeProvider>
   );
 }
 
-function SignedInSession() {
-  const user = useUser();
+function UserSession() {
+  const { user } = useAuth();
   return (
     <SessionProvider userId={user?.id ?? null}>
       <RootNavigator />
@@ -31,7 +31,7 @@ function SignedInSession() {
 }
 
 function RootNavigator() {
-  const user = useUser();
+  const { user } = useAuth();
   const { runner } = useSession();
   const isAllowed = canUseApp(user?.id ?? null, runner);
 

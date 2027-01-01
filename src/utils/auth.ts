@@ -24,7 +24,7 @@ export function canUseApp(userId: string | null, runner: SessionParticipant | nu
   return userId !== null || (runner !== null && runner.status !== 'not_started');
 }
 
-type AuthFailure = { code?: unknown; name?: unknown } | null | undefined;
+type AuthFailure = { code?: unknown; name?: unknown; status?: unknown } | null | undefined;
 
 export function isRateLimited(error: unknown): boolean {
   const code = (error as AuthFailure)?.code;
@@ -38,7 +38,8 @@ export function getSignInErrorMessage(error: unknown): string {
 
   const failure = error as AuthFailure;
 
-  if (failure?.name === 'AuthRetryableFetchError') {
+  // Server failures have the same name, but with an HTTP status.
+  if (failure?.name === 'AuthRetryableFetchError' && failure.status === 0) {
     return "Couldn't connect. Check your internet connection and try again.";
   }
 

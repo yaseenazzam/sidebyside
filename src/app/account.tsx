@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -6,23 +5,18 @@ import { ActionButton } from '@/components/session/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
-import { useUser } from '@/context/auth-context';
+import { useAuth } from '@/context/auth-context';
 import { useSession } from '@/context/session-context';
-import { supabase } from '@/lib/supabase';
 
 export default function AccountScreen() {
-  const user = useUser();
+  const { user, signOut } = useAuth();
   const { runner, clearRun } = useSession();
-  const [isSigningOut, setIsSigningOut] = useState(false);
   const isRunning = runner?.status === 'running';
 
-  async function signOut() {
-    setIsSigningOut(true);
+  // Signing out replaces this screen with sign-in.
+  function clearRunAndSignOut() {
     clearRun();
-    // The result is ignored: offline it is an error even though signing out
-    // worked. Once it has, this screen is replaced by sign-in.
-    await supabase.auth.signOut({ scope: 'local' });
-    setIsSigningOut(false);
+    signOut();
   }
 
   return (
@@ -35,10 +29,10 @@ export default function AccountScreen() {
               {user.email ?? 'Unknown email'}
             </ThemedText>
             <ActionButton
-              label={isSigningOut ? 'Signing out…' : 'Sign out'}
+              label="Sign out"
               variant="outline"
-              disabled={isRunning || isSigningOut}
-              onPress={signOut}
+              disabled={isRunning}
+              onPress={clearRunAndSignOut}
             />
             {isRunning && (
               <ThemedText type="small" themeColor="textSecondary">

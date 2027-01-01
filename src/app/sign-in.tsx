@@ -6,6 +6,7 @@ import { ActionButton } from '@/components/session/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { useAuth } from '@/context/auth-context';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { getSignInErrorMessage, isRateLimited } from '@/utils/auth';
@@ -14,6 +15,7 @@ import { getSignInErrorMessage, isRateLimited } from '@/utils/auth';
 const RESEND_DELAY_MS = 60_000;
 
 export default function SignInScreen() {
+  const { isSigningOut } = useAuth();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [isEnteringCode, setIsEnteringCode] = useState(false);
@@ -34,10 +36,10 @@ export default function SignInScreen() {
     return () => clearInterval(timer);
   }, [isWaiting]);
 
-  function showCodeStep() {
-    const sentAt = Date.now();
-    setNow(sentAt);
-    setResendAt(sentAt + RESEND_DELAY_MS);
+  function waitForCode() {
+    const startedAt = Date.now();
+    setNow(startedAt);
+    setResendAt(startedAt + RESEND_DELAY_MS);
     setIsEnteringCode(true);
   }
 
@@ -50,12 +52,12 @@ export default function SignInScreen() {
         throw error;
       }
       setCode('');
-      showCodeStep();
+      waitForCode();
     } catch (error) {
       setMessage(getSignInErrorMessage(error));
       // An earlier code may have arrived, so let them enter it.
       if (isRateLimited(error)) {
-        showCodeStep();
+        waitForCode();
       }
     }
     setIsPending(false);
@@ -84,6 +86,14 @@ export default function SignInScreen() {
     setIsEnteringCode(false);
     setCode('');
     setMessage(null);
+  }
+
+  if (isSigningOut) {
+    return (
+      <ThemedView style={[styles.screen, styles.signingOut]}>
+        <ThemedText accessibilityLiveRegion="polite">Signing out…</ThemedText>
+      </ThemedView>
+    );
   }
 
   return (
@@ -125,6 +135,7 @@ export default function SignInScreen() {
                 placeholder="Email address"
                 value={email}
                 onChangeText={setEmail}
+                editable={!isPending}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -186,6 +197,7 @@ function Field(props: TextInputProps) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
+  signingOut: { alignItems: 'center', justifyContent: 'center' },
   content: {
     flexGrow: 1,
     width: '100%',

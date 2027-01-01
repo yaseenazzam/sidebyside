@@ -106,13 +106,13 @@ Account, opened from Home:
 
 - Shows the email and a Sign out button.
 - Sign out is unavailable while a run is in progress. Otherwise it clears the current run and signs out this phone only.
-- Show "Signing out…" until it finishes. Offline with an expired token this takes about 25 seconds. Supabase then returns a network error although sign-out worked, so check the saved sign-in instead of the error.
+- Leave the app's screens at once and show "Signing out…" until it finishes, so no run can start in between. Offline with an expired token this takes about 25 seconds. Supabase then returns a network error although sign-out worked, so check the saved sign-in instead of the error.
 
 Navigation:
 
 - `canUseApp(userId, runner)` is true when someone is signed in, or when a run is running or finished. Being signed out by the server never interrupts a run. Sign-in appears after the runner presses Done.
 - Wrap the existing screens in `Stack.Protected` with that rule, and `sign-in` with its opposite.
-- List `live` and `explore` inside the protected group. Expo Router leaves unlisted screens open to deep links.
+- List `live` and `explore` inside the protected group. Expo Router leaves unlisted screens open to deep links. Turn off its built-in `_sitemap` page in `app.json` for the same reason.
 
 ### 7. Documentation
 

@@ -169,14 +169,26 @@ describe('session rules', () => {
   });
 });
 
-test('deleting the host keeps the session and the guest', async () => {
+test('deleting the host keeps the session and the guest with their times', async () => {
+  await db.query(
+    `update session_participants set started_at = '2027-01-01T08:00:00Z',
+       finished_at = '2027-01-01T08:30:00Z' where runner_id = $1`,
+    [GUEST]
+  );
   await db.query('delete from auth.users where id = $1', [HOST]);
   await signInAs(GUEST);
 
   assert.deepEqual((await db.query('select host_id from running_sessions')).rows, [
     { host_id: null },
   ]);
-  assert.deepEqual((await db.query('select runner_id from session_participants')).rows, [
-    { runner_id: GUEST },
-  ]);
+  assert.deepEqual(
+    (await db.query('select runner_id, started_at, finished_at from session_participants')).rows,
+    [
+      {
+        runner_id: GUEST,
+        started_at: new Date('2027-01-01T08:00:00Z'),
+        finished_at: new Date('2027-01-01T08:30:00Z'),
+      },
+    ]
+  );
 });
